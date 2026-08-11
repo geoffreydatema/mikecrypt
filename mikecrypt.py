@@ -1,10 +1,14 @@
 import math
 
-DATA = "11111111222222223333333344444444555555xzabc".encode("utf-8")
-KEY = "mike"
+DATA = "this is a very secret message!!!"
+KEY = "fhdjksl"
 BLOCK_SIZE = 8
 
-def minihash(key):
+def hashset(key):
+
+    if len(key) < 1:
+        return
+    
     raw = ""
     sum = 0
 
@@ -13,11 +17,29 @@ def minihash(key):
         sum += ord(c)
 
     scrambled = ""
-
+    
     for i in range(len(raw)):
         scrambled += str(ord(raw[i]) * sum)
+    
+    while len(scrambled) < 8:
+        scrambled += scrambled
+    
+    return (
+        int(scrambled[-1]) % 8,
+        int(scrambled[-2]) % 8,
+        int(scrambled[-3]) % 8,
+        int(scrambled[-4]) % 8,
+        int(scrambled[-5]) % 8,
+        int(scrambled[-6]) % 8,
+        int(scrambled[-7]) % 8,
+        int(scrambled[-8]) % 8
+    )
 
-    return max(0, min(int(scrambled[-1]), 7))
+def scramble(block, hashset):
+    scrambled = bytearray(8)
+    for i in range(BLOCK_SIZE):
+        scrambled[i] = block[i] ^ (hashset[i])
+    return scrambled
 
 def generate_blocks(data):
     blocks = []
@@ -27,16 +49,31 @@ def generate_blocks(data):
         blocks.append(data[block * BLOCK_SIZE:(block * BLOCK_SIZE) + BLOCK_SIZE])
 
     end_pad = BLOCK_SIZE - len(blocks[-1])
-    blocks[-1] += bytes([end_pad]) * end_pad
+
+    if end_pad == 0:
+        blocks.append(bytearray(8))
+    else:
+        blocks[-1] += bytes([end_pad]) * end_pad
 
     return blocks
 
-def encrypt(data, key):
-    blocks = generate_blocks(data)
-    offset = minihash(key)
+def encrypt(raw_data, key):
+    data = bytearray(raw_data.encode("utf-8"))
 
+    fun_numbers = hashset(key)
+    blocks = generate_blocks(data)
+    scrambled_blocks = []
+
+    for i in range(len(blocks)):
+        scrambled_blocks.append(scramble(blocks[i], fun_numbers))
+
+    all_bytes = b"".join(scrambled_blocks)
+    # convert to base92 here
+        
+    print(fun_numbers)
     print(blocks)
-    print(offset)
+    print(scrambled_blocks)
+    
 
 def main():
     encrypted_data = encrypt(DATA, KEY)
